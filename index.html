@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Greek Verb Driller — Tiarks (1833)</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="data/verbs.js"></script>
+  <script defer src="engine/conjugator.js"></script>
+  <script defer src="engine/grader.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Greek Verb Driller</h1>
+        <p class="subtitle">Tiarks (1833) Taxonomy &middot; Pure, Mute &amp; Liquid &minus;&omega; Verbs</p>
+      </div>
+      <div class="header-stats" aria-live="polite">
+        <div class="stat-pill">
+          <span class="stat-value" id="stat-accuracy">&mdash;</span>
+          <span class="stat-label">Accuracy</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-value" id="stat-streak">0</span>
+          <span class="stat-label">Streak</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-value" id="stat-pool">0</span>
+          <span class="stat-label">Verbs</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Filter Panel -->
+    <section class="panel filters-panel" aria-label="Drill Filters">
+      <div class="filter-row">
+        <div class="filter-group">
+          <span class="filter-label" id="lbl-class">Primary Class</span>
+          <div class="chip-row" role="group" aria-labelledby="lbl-class" id="filter-class">
+            <button type="button" class="chip is-active" data-class="all">All</button>
+            <button type="button" class="chip" data-class="pure">Pure</button>
+            <button type="button" class="chip" data-class="mute">Mute</button>
+            <button type="button" class="chip" data-class="liquid">Liquid</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label" id="lbl-subclass">Subclass</span>
+          <div class="chip-row" role="group" aria-labelledby="lbl-subclass" id="filter-subclass">
+            <button type="button" class="chip is-active" data-subclass="all">All</button>
+            <button type="button" class="chip" data-subclass="pure-uncontracted">Uncontracted</button>
+            <button type="button" class="chip" data-subclass="pure-contract">Contract</button>
+            <button type="button" class="chip" data-subclass="mute-labial">Labial (π, β, φ)</button>
+            <button type="button" class="chip" data-subclass="mute-palatal">Palatal (κ, γ, χ)</button>
+            <button type="button" class="chip" data-subclass="mute-lingual">Lingual (τ, δ, θ)</button>
+            <button type="button" class="chip" data-subclass="liquid">Liquid (λ, μ, ν, ρ)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-row filter-row-selects">
+        <label class="select-field">
+          <span>Mood</span>
+          <select id="filter-mood">
+            <option value="all">All Moods</option>
+            <option value="indicative" selected>Indicative</option>
+            <option value="subjunctive">Subjunctive</option>
+            <option value="imperative">Imperative</option>
+            <option value="infinitive">Infinitive</option>
+          </select>
+        </label>
+
+        <label class="select-field">
+          <span>Tense</span>
+          <select id="filter-tense">
+            <option value="all">All Tenses</option>
+            <option value="present">Present</option>
+            <option value="imperfect">Imperfect</option>
+            <option value="future">Future</option>
+            <option value="aorist">Aorist</option>
+            <option value="perfect">Perfect</option>
+            <option value="pluperfect">Pluperfect</option>
+          </select>
+        </label>
+
+        <label class="select-field">
+          <span>Voice</span>
+          <select id="filter-voice">
+            <option value="all">All Voices</option>
+            <option value="active">Active</option>
+            <option value="middle">Middle</option>
+            <option value="passive">Passive</option>
+          </select>
+        </label>
+
+        <div class="grading-toggle" role="group" aria-label="Grading Mode">
+          <span class="filter-label">Grading</span>
+          <button type="button" id="btn-grading-mode" class="toggle-btn" aria-pressed="true" title="Shortcut: Alt+G">
+            Strict Polytonic
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Drill Card -->
+    <section class="panel drill-card" aria-label="Verb Drill">
+      <div class="prompt-meta">
+        <span class="badge badge-class" id="prompt-class">&mdash;</span>
+        <span class="badge badge-char" id="prompt-char">&mdash;</span>
+        <button type="button" class="link-btn" id="btn-show-table" aria-expanded="false" aria-controls="paradigm-drawer">
+          Verb Overview
+        </button>
+      </div>
+
+      <div class="prompt-verb">
+        <div class="greek-lemma" id="prompt-lemma" lang="grc">&mdash;</div>
+        <div class="verb-gloss" id="prompt-gloss">&mdash;</div>
+      </div>
+
+      <div class="prompt-spec" id="prompt-spec">&mdash;</div>
+
+      <form id="drill-form" class="answer-form" autocomplete="off">
+        <div class="input-row">
+          <input
+            type="text"
+            id="answer-input"
+            class="greek-input"
+            lang="grc"
+            inputmode="text"
+            spellcheck="false"
+            autocapitalize="none"
+            autocorrect="off"
+            placeholder="Type conjugated form…"
+            aria-label="Conjugated Greek verb form"
+          >
+          <button type="submit" id="btn-submit" class="primary-btn">Check</button>
+        </div>
+
+        <!-- Polytonic Dead-Key Toolbar -->
+        <div class="deadkey-toolbar" role="toolbar" aria-label="Polytonic accent and breathing helpers">
+          <span class="toolbar-label">Diacritics:</span>
+          <button type="button" class="dk-btn" data-mark="smooth" title="Smooth breathing (Alt+1)">
+            <span class="dk-glyph" lang="grc">ἀ</span>
+            <span class="dk-key">1</span>
+          </button>
+          <button type="button" class="dk-btn" data-mark="rough" title="Rough breathing (Alt+2)">
+            <span class="dk-glyph" lang="grc">ἁ</span>
+            <span class="dk-key">2</span>
+          </button>
+          <button type="button" class="dk-btn" data-mark="acute" title="Acute accent (Alt+3)">
+            <span class="dk-glyph" lang="grc">ά</span>
+            <span class="dk-key">3</span>
+          </button>
+          <button type="button" class="dk-btn" data-mark="grave" title="Grave accent (Alt+4)">
+            <span class="dk-glyph" lang="grc">ὰ</span>
+            <span class="dk-key">4</span>
+          </button>
+          <button type="button" class="dk-btn" data-mark="circumflex" title="Circumflex (Alt+5)">
+            <span class="dk-glyph" lang="grc">ᾶ</span>
+            <span class="dk-key">5</span>
+          </button>
+          <button type="button" class="dk-btn" data-mark="iota" title="Iota subscript (Alt+6)">
+            <span class="dk-glyph" lang="grc">ᾳ</span>
+            <span class="dk-key">6</span>
+          </button>
+          <button type="button" class="dk-btn" data-mark="diaeresis" title="Diaeresis (Alt+7)">
+            <span class="dk-glyph" lang="grc">ϊ</span>
+            <span class="dk-key">7</span>
+          </button>
+
+          <button type="button" class="toolbar-toggle" id="btn-toggle-greek-kb" aria-expanded="false" aria-controls="greek-keyboard">
+            Greek Letters
+          </button>
+        </div>
+
+        <!-- Collapsible Greek Letter Palette (for keyboards without a Greek layout) -->
+        <div class="greek-keyboard" id="greek-keyboard" hidden aria-label="Greek letter insertion palette">
+          <div class="kb-row" id="kb-letters"></div>
+        </div>
+      </form>
+
+      <div class="action-row">
+        <button type="button" class="secondary-btn" id="btn-hint" title="Shortcut: Alt+H">
+          Hint (Stem Rule)
+        </button>
+        <button type="button" class="secondary-btn" id="btn-reveal">
+          Reveal Answer
+        </button>
+        <button type="button" class="secondary-btn" id="btn-skip">
+          Skip &rarr;
+        </button>
+      </div>
+
+      <!-- Optional Hint Box -->
+      <div class="hint-box" id="hint-box" hidden></div>
+
+      <!-- Feedback & Diagnostic Panel -->
+      <div class="feedback-panel" id="feedback-panel" hidden aria-live="polite">
+        <div class="feedback-header">
+          <span class="feedback-status" id="feedback-status"></span>
+          <span class="feedback-mode-note" id="feedback-mode-note"></span>
+        </div>
+        <div class="feedback-answer" id="feedback-answer"></div>
+        <div class="feedback-diff" id="feedback-diff" hidden></div>
+        <div class="feedback-rules" id="feedback-rules" hidden>
+          <h3>Tiarks Morphological &amp; Euphonic Rules</h3>
+          <ul id="feedback-rules-list"></ul>
+        </div>
+        <div class="feedback-next-row">
+          <button type="button" class="primary-btn" id="btn-next">Next Verb (Enter)</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Current Verb Overview Drawer -->
+      <section class="paradigm-drawer" id="paradigm-drawer" hidden aria-label="Verb Principal Parts Overview">
+        <div class="drawer-header">
+          <h2 id="drawer-title">Principal Parts</h2>
+          <button type="button" class="link-btn" id="btn-close-drawer">Close</button>
+        </div>
+        <p class="drawer-note" id="drawer-note"></p>
+        <div class="table-wrap">
+          <table class="parts-table" id="drawer-parts-table">
+            <thead>
+              <tr>
+                <th>Tense / Voice</th>
+                <th>1st sg. (or Inf.)</th>
+                <th>Rule Applied</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- Mastery Progress & Footer Controls -->
+    <section class="panel progress-panel" aria-label="Mastery Progress by Tiarks Class">
+      <div class="progress-header">
+        <h2>Mastery by Tiarks Class</h2>
+        <button type="button" class="link-btn danger-link" id="btn-reset-stats">Reset Progress</button>
+      </div>
+      <div class="mastery-grid" id="mastery-grid"></div>
+      <p class="shortcuts-note">
+        Shortcuts: <kbd>Enter</kbd> check / next &middot;
+        <kbd>Alt+1…7</kbd> diacritics &middot;
+        <kbd>Alt+G</kbd> toggle Strict/Base grading &middot;
+        <kbd>Alt+H</kbd> hint
+      </p>
+    </section>
+  </main>
+</body>
+</html>
