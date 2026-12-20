@@ -128,58 +128,77 @@
           <input
             type="text"
             id="answer-input"
-            class="greek-input"
-            lang="grc"
+            class="greek-input beta-input"
             inputmode="text"
             spellcheck="false"
             autocapitalize="none"
             autocorrect="off"
-            placeholder="Type conjugated form…"
-            aria-label="Conjugated Greek verb form"
+            placeholder="Perseus Beta Code, e.g. lu/w or e)/lusa"
+            aria-label="Conjugated verb form in Perseus Beta Code or Greek"
           >
           <button type="submit" id="btn-submit" class="primary-btn">Check</button>
         </div>
 
-        <!-- Polytonic Dead-Key Toolbar -->
+        <!-- Live Polytonic Greek Preview -->
+        <div class="beta-preview" id="beta-preview" aria-live="polite" aria-label="Live Greek preview">
+          <span class="preview-label">Preview</span>
+          <span class="preview-greek is-empty" id="beta-preview-text" lang="grc">Type Beta Code above (e.g. lu/w &rarr; λύω)</span>
+        </div>
+
+        <!-- Polytonic Diacritic Toolbar (inserts Beta Code keys or Greek marks) -->
         <div class="deadkey-toolbar" role="toolbar" aria-label="Polytonic accent and breathing helpers">
           <span class="toolbar-label">Diacritics:</span>
-          <button type="button" class="dk-btn" data-mark="smooth" title="Smooth breathing (Alt+1)">
+          <button type="button" class="dk-btn" data-mark="smooth" title="Smooth breathing: ) (Alt+1)">
             <span class="dk-glyph" lang="grc">ἀ</span>
-            <span class="dk-key">1</span>
+            <span class="dk-key">)</span>
           </button>
-          <button type="button" class="dk-btn" data-mark="rough" title="Rough breathing (Alt+2)">
+          <button type="button" class="dk-btn" data-mark="rough" title="Rough breathing: ( (Alt+2)">
             <span class="dk-glyph" lang="grc">ἁ</span>
-            <span class="dk-key">2</span>
+            <span class="dk-key">(</span>
           </button>
-          <button type="button" class="dk-btn" data-mark="acute" title="Acute accent (Alt+3)">
+          <button type="button" class="dk-btn" data-mark="acute" title="Acute accent: / (Alt+3)">
             <span class="dk-glyph" lang="grc">ά</span>
-            <span class="dk-key">3</span>
+            <span class="dk-key">/</span>
           </button>
-          <button type="button" class="dk-btn" data-mark="grave" title="Grave accent (Alt+4)">
+          <button type="button" class="dk-btn" data-mark="grave" title="Grave accent: \ (Alt+4)">
             <span class="dk-glyph" lang="grc">ὰ</span>
-            <span class="dk-key">4</span>
+            <span class="dk-key">\</span>
           </button>
-          <button type="button" class="dk-btn" data-mark="circumflex" title="Circumflex (Alt+5)">
+          <button type="button" class="dk-btn" data-mark="circumflex" title="Circumflex: = (Alt+5)">
             <span class="dk-glyph" lang="grc">ᾶ</span>
-            <span class="dk-key">5</span>
+            <span class="dk-key">=</span>
           </button>
-          <button type="button" class="dk-btn" data-mark="iota" title="Iota subscript (Alt+6)">
+          <button type="button" class="dk-btn" data-mark="iota" title="Iota subscript: | (Alt+6)">
             <span class="dk-glyph" lang="grc">ᾳ</span>
-            <span class="dk-key">6</span>
+            <span class="dk-key">|</span>
           </button>
-          <button type="button" class="dk-btn" data-mark="diaeresis" title="Diaeresis (Alt+7)">
+          <button type="button" class="dk-btn" data-mark="diaeresis" title="Diaeresis: + (Alt+7)">
             <span class="dk-glyph" lang="grc">ϊ</span>
-            <span class="dk-key">7</span>
+            <span class="dk-key">+</span>
           </button>
 
-          <button type="button" class="toolbar-toggle" id="btn-toggle-greek-kb" aria-expanded="false" aria-controls="greek-keyboard">
-            Greek Letters
+          <button type="button" class="toolbar-toggle" id="btn-toggle-beta-chart" aria-expanded="false" aria-controls="beta-chart">
+            Beta Code Chart
           </button>
         </div>
 
-        <!-- Collapsible Greek Letter Palette (for keyboards without a Greek layout) -->
-        <div class="greek-keyboard" id="greek-keyboard" hidden aria-label="Greek letter insertion palette">
-          <div class="kb-row" id="kb-letters"></div>
+        <!-- Collapsible Perseus Beta Code Reference & Clickable Input Palette -->
+        <div class="beta-chart" id="beta-chart" hidden aria-label="Perseus Beta Code reference and insertion palette">
+          <div class="kb-row" id="beta-chart-letters"></div>
+          <p class="beta-chart-note">
+            Diacritics follow the vowel (any order):
+            <code>)</code> smooth &middot; <code>(</code> rough &middot;
+            <code>/</code> acute &middot; <code>\</code> grave &middot;
+            <code>=</code> circumflex &middot; <code>|</code> iota subscript &middot;
+            <code>+</code> diaeresis &middot; <code>s</code> auto-final ς (<code>s1</code>=σ, <code>s2</code>/<code>j</code>=ς).
+            <br>
+            Examples:
+            <code>e)/lusa</code> &rarr; <span lang="grc">ἔλυσα</span>,
+            <code>lu/h|</code> &rarr; <span lang="grc">λύῃ</span>,
+            <code>a)ggelw=</code> &rarr; <span lang="grc">ἀγγελῶ</span>,
+            <code>*a</code> &rarr; <span lang="grc">Α</span>.
+            Direct Unicode Greek input is also accepted.
+          </p>
         </div>
       </form>
 
@@ -245,6 +264,7 @@
       </div>
       <div class="mastery-grid" id="mastery-grid"></div>
       <p class="shortcuts-note">
+        Input: Perseus Beta Code (<code>lu/w</code>, <code>e)/lusa</code>, <code>lu/h|</code>) or Unicode Greek &middot;
         Shortcuts: <kbd>Enter</kbd> check / next &middot;
         <kbd>Alt+1…7</kbd> diacritics &middot;
         <kbd>Alt+G</kbd> toggle Strict/Base grading &middot;

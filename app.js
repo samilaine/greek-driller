@@ -19,10 +19,16 @@
     infinitive: ['present', 'future', 'aorist', 'perfect']
   };
 
-  const GREEK_ALPHABET = [
-    'α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ',
-    'ι', 'κ', 'λ', 'μ', 'ν', 'ξ', 'ο', 'π',
-    'ρ', 'σ', 'ς', 'τ', 'υ', 'φ', 'χ', 'ψ', 'ω', ' '
+  const BETA_CHART_ENTRIES = [
+    { key: 'a', greek: 'α' }, { key: 'b', greek: 'β' }, { key: 'g', greek: 'γ' },
+    { key: 'd', greek: 'δ' }, { key: 'e', greek: 'ε' }, { key: 'z', greek: 'ζ' },
+    { key: 'h', greek: 'η' }, { key: 'q', greek: 'θ' }, { key: 'i', greek: 'ι' },
+    { key: 'k', greek: 'κ' }, { key: 'l', greek: 'λ' }, { key: 'm', greek: 'μ' },
+    { key: 'n', greek: 'ν' }, { key: 'c', greek: 'ξ' }, { key: 'o', greek: 'ο' },
+    { key: 'p', greek: 'π' }, { key: 'r', greek: 'ρ' }, { key: 's', greek: 'σ/ς' },
+    { key: 't', greek: 'τ' }, { key: 'u', greek: 'υ' }, { key: 'f', greek: 'φ' },
+    { key: 'x', greek: 'χ' }, { key: 'y', greek: 'ψ' }, { key: 'w', greek: 'ω' },
+    { key: ' ', greek: '␣' }
   ];
 
   /* ======================== DEFAULT STATE ======================== */
@@ -73,15 +79,16 @@
 
     drillForm: document.getElementById('drill-form'),
     answerInput: document.getElementById('answer-input'),
+    betaPreviewText: document.getElementById('beta-preview-text'),
     btnSubmit: document.getElementById('btn-submit'),
     btnHint: document.getElementById('btn-hint'),
     btnReveal: document.getElementById('btn-reveal'),
     btnSkip: document.getElementById('btn-skip'),
     btnNext: document.getElementById('btn-next'),
 
-    btnToggleGreekKb: document.getElementById('btn-toggle-greek-kb'),
-    greekKeyboard: document.getElementById('greek-keyboard'),
-    kbLetters: document.getElementById('kb-letters'),
+    btnToggleBetaChart: document.getElementById('btn-toggle-beta-chart'),
+    betaChart: document.getElementById('beta-chart'),
+    betaChartLetters: document.getElementById('beta-chart-letters'),
 
     hintBox: document.getElementById('hint-box'),
     feedbackPanel: document.getElementById('feedback-panel'),
@@ -324,6 +331,7 @@
     dom.answerInput.disabled = false;
     dom.btnSubmit.disabled = false;
     dom.answerInput.value = '';
+    updateBetaPreview();
 
     if (!currentPrompt) {
       dom.promptClass.textContent = 'No match';
@@ -387,24 +395,30 @@
       dom.feedbackModeNote.textContent = prefs.gradingMode === 'strict' ? 'Strict Polytonic' : 'Base Greek mode';
     }
 
-    // Main answer + accepted alternates
+    // Main answer + Perseus Beta Code equivalent + accepted alternates
     const res = currentPrompt.result;
-    let ansHtml = '<span lang="grc">' + escapeHtml(res.form) + '</span>';
+    let ansHtml = '<span lang="grc">' + escapeHtml(res.form) + '</span>' +
+      '<span class="beta-code-hint">Beta Code: <code>' +
+      escapeHtml(grader.greekToBetaCode(res.form)) + '</code></span>';
     if (res.alternateForms && res.alternateForms.length > 0) {
       ansHtml += '<span class="alt-forms">Also accepted: ' +
         res.alternateForms.map(function (a) {
-          return '<span class="grc" lang="grc">' + escapeHtml(a) + '</span>';
+          return '<span class="grc" lang="grc">' + escapeHtml(a) + '</span>' +
+            ' (<code>' + escapeHtml(grader.greekToBetaCode(a)) + '</code>)';
         }).join(', ') + '</span>';
     }
     dom.feedbackAnswer.innerHTML = ansHtml;
 
     // Diff block (only on wrong/diacritic errors)
     if (!outcome.revealed && !outcome.isCorrect && outcome.diff) {
+      const rawNote = userRaw && grader.hasLatinLetters(userRaw)
+        ? '<span class="diff-raw">(' + escapeHtml(userRaw) + ')</span>'
+        : '';
       dom.feedbackDiff.hidden = false;
       dom.feedbackDiff.innerHTML =
         '<div class="diff-line"><span class="diff-label">You typed</span><span class="diff-text" lang="grc">' +
           (userRaw ? renderDiffTokens(outcome.diff.userTokens) : '<em>(empty)</em>') +
-        '</span></div>' +
+        '</span>' + rawNote + '</div>' +
         '<div class="diff-line"><span class="diff-label">Expected</span><span class="diff-text" lang="grc">' +
           renderDiffTokens(outcome.diff.expectedTokens) +
         '</span></div>';
@@ -509,19 +523,34 @@
 
   /* ======================== EVENT HANDLERS ======================== */
 
-  function buildGreekPalette() {
-    dom.kbLetters.innerHTML = '';
-    GREEK_ALPHABET.forEach(function (ch) {
+  function buildBetaChart() {
+    dom.betaChartLetters.innerHTML = '';
+    BETA_CHART_ENTRIES.forEach(function (entry) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'kb-char';
-      btn.textContent = ch === ' ' ? '␣' : ch;
-      btn.title = ch === ' ' ? 'Space' : 'Insert ' + ch;
+      btn.className = 'beta-key-btn';
+      btn.title = entry.key === ' '
+        ? 'Insert space'
+        : 'Insert "' + entry.key + '" (' + entry.greek + ')';
+      btn.innerHTML =
+        '<span class="beta-key-latin">' + (entry.key === ' ' ? '␣' : escapeHtml(entry.key)) + '</span>' +
+        '<span class="beta-key-greek" lang="grc">' + (entry.key === ' ' ? 'sp' : escapeHtml(entry.greek)) + '</span>';
       btn.addEventListener('click', function () {
-        insertAtCursor(ch);
+        insertAtCursor(entry.key);
       });
-      dom.kbLetters.appendChild(btn);
+      dom.betaChartLetters.appendChild(btn);
     });
+  }
+
+  function updateBetaPreview() {
+    const raw = dom.answerInput.value;
+    if (!raw.trim()) {
+      dom.betaPreviewText.textContent = 'Type Beta Code above (e.g. lu/w → λύω)';
+      dom.betaPreviewText.classList.add('is-empty');
+      return;
+    }
+    dom.betaPreviewText.textContent = grader.betaCodeToGreek(raw);
+    dom.betaPreviewText.classList.remove('is-empty');
   }
 
   function insertAtCursor(str) {
@@ -532,6 +561,7 @@
     const val = input.value;
     input.value = val.slice(0, start) + str + val.slice(end);
     const nextPos = start + str.length;
+    updateBetaPreview();
     input.focus();
     input.setSelectionRange(nextPos, nextPos);
   }
@@ -542,6 +572,7 @@
     const pos = input.selectionStart !== null ? input.selectionStart : input.value.length;
     const updated = grader.applyDeadKey(input.value, pos, markType);
     input.value = updated.text;
+    updateBetaPreview();
     input.focus();
     input.setSelectionRange(updated.cursorPos, updated.cursorPos);
   }
@@ -645,6 +676,9 @@
       showFeedback(outcome, userRaw);
     });
 
+    // Live Beta Code → Greek preview
+    dom.answerInput.addEventListener('input', updateBetaPreview);
+
     // Dead-key buttons
     Array.from(document.querySelectorAll('.dk-btn')).forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -652,11 +686,11 @@
       });
     });
 
-    // Greek letter palette toggle
-    dom.btnToggleGreekKb.addEventListener('click', function () {
-      const opening = dom.greekKeyboard.hidden;
-      dom.greekKeyboard.hidden = !opening;
-      dom.btnToggleGreekKb.setAttribute('aria-expanded', String(opening));
+    // Beta Code reference chart toggle
+    dom.btnToggleBetaChart.addEventListener('click', function () {
+      const opening = dom.betaChart.hidden;
+      dom.betaChart.hidden = !opening;
+      dom.btnToggleBetaChart.setAttribute('aria-expanded', String(opening));
       if (!answered) dom.answerInput.focus();
     });
 
@@ -740,7 +774,7 @@
   /* ======================== INITIALIZATION ======================== */
 
   function init() {
-    buildGreekPalette();
+    buildBetaChart();
     syncFilterUI();
     renderStats();
     bindEvents();

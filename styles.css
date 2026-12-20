@@ -386,6 +386,53 @@ html, body {
   opacity: 0.85;
 }
 
+.beta-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 1.3rem;
+  letter-spacing: 0.02em;
+}
+
+.beta-input::placeholder {
+  font-family: var(--font-ui);
+  font-size: 0.96rem;
+  letter-spacing: 0;
+}
+
+.beta-preview {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+  padding: 0.42rem 0.8rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  min-height: 2.65rem;
+}
+
+.preview-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.preview-greek {
+  font-family: var(--font-greek);
+  font-size: 1.55rem;
+  line-height: 1.35;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.preview-greek.is-empty {
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+
 .primary-btn {
   appearance: none;
   background: var(--accent);
@@ -491,26 +538,27 @@ html, body {
   color: var(--accent);
 }
 
-.greek-keyboard {
+.beta-chart {
   margin-top: 0.55rem;
-  padding: 0.6rem;
+  padding: 0.7rem;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
 
 .kb-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.15rem, 1fr));
   gap: 0.3rem;
 }
 
-.kb-char {
+.beta-key-btn {
   appearance: none;
-  min-width: 2rem;
-  height: 2.1rem;
-  font-family: var(--font-greek);
-  font-size: 1.15rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.28rem;
+  padding: 0.26rem 0.35rem;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--border);
@@ -518,9 +566,41 @@ html, body {
   cursor: pointer;
 }
 
-.kb-char:hover {
+.beta-key-btn:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.beta-key-latin {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.beta-key-greek {
+  font-family: var(--font-greek);
+  font-size: 1.12rem;
+  line-height: 1.25;
+}
+
+.beta-chart-note {
+  margin: 0.6rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.beta-chart-note code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0 0.25rem;
+  color: var(--ink);
 }
 
 .action-row {
@@ -596,6 +676,29 @@ html, body {
   line-height: 1.4;
 }
 
+.feedback-answer .beta-code-hint {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  margin-top: 0.15rem;
+}
+
+.feedback-answer .beta-code-hint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9rem;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 4px;
+  padding: 0.05rem 0.3rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .feedback-answer .beta-code-hint code {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
 .feedback-answer .alt-forms {
   display: block;
   font-family: var(--font-ui);
@@ -643,6 +746,13 @@ html, body {
   font-family: var(--font-greek);
   font-size: 1.25rem;
   letter-spacing: 0.02em;
+}
+
+.diff-raw {
+  margin-left: 0.45rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
 }
 
 .tok-wrong, .tok-extra {
