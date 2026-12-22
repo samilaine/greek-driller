@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vowel Contraction Driller — Tiarks (1833)</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="data/sound-changes.js"></script>
+  <script defer src="engine/grader.js"></script>
+  <script defer src="sounds.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Vowel Contraction Driller</h1>
+        <p class="subtitle">
+          Tiarks (1833) Preliminary Remarks &middot;
+          <a href="index.html" style="color:inherit;">All Drillers</a>
+        </p>
+      </div>
+      <div class="header-stats" aria-live="polite">
+        <div class="stat-pill">
+          <span class="stat-value" id="stat-accuracy">&mdash;</span>
+          <span class="stat-label">Accuracy</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-value" id="stat-streak">0</span>
+          <span class="stat-label">Streak</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-value" id="stat-pool">0</span>
+          <span class="stat-label">Rules</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Filter Panel -->
+    <section class="panel filters-panel" aria-label="Contraction Filters">
+      <div class="filter-row">
+        <div class="filter-group">
+          <span class="filter-label" id="lbl-category">Contraction Group (multi-select)</span>
+          <div class="chip-row" role="group" aria-labelledby="lbl-category" id="filter-category">
+            <button type="button" class="chip is-active" data-category="all">All</button>
+            <button type="button" class="chip" data-category="a-contract">α-Contractions</button>
+            <button type="button" class="chip" data-category="e-contract">ε-Contractions</button>
+            <button type="button" class="chip" data-category="o-contract">ο-Contractions</button>
+            <button type="button" class="chip" data-category="diphthong">With Diphthongs</button>
+          </div>
+        </div>
+
+        <div class="grading-toggle" role="group" aria-label="Grading Mode">
+          <span class="filter-label">Grading</span>
+          <button type="button" id="btn-grading-mode" class="toggle-btn" aria-pressed="true" title="Shortcut: Alt+G">
+            Strict Polytonic
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Drill Card -->
+    <section class="panel drill-card" aria-label="Vowel Contraction Drill">
+      <div class="prompt-meta">
+        <span class="badge badge-class" id="prompt-category">&mdash;</span>
+      </div>
+
+      <div class="prompt-verb">
+        <div class="greek-lemma" id="prompt-expression" lang="grc">&mdash;</div>
+        <div class="verb-gloss">What do these vowels contract to?</div>
+      </div>
+
+      <form id="drill-form" class="answer-form" autocomplete="off">
+        <div class="input-row">
+          <input
+            type="text"
+            id="answer-input"
+            class="greek-input beta-input"
+            inputmode="text"
+            spellcheck="false"
+            autocapitalize="none"
+            autocorrect="off"
+            placeholder="Perseus Beta Code, e.g. ei, ou, w, a|"
+            aria-label="Contracted vowel result in Perseus Beta Code or Greek"
+          >
+          <button type="submit" id="btn-submit" class="primary-btn">Check</button>
+        </div>
+
+        <!-- Live Polytonic Greek Preview -->
+        <div class="beta-preview" id="beta-preview" aria-live="polite" aria-label="Live Greek preview">
+          <span class="preview-label">Preview</span>
+          <span class="preview-greek is-empty" id="beta-preview-text" lang="grc">Type Beta Code above (e.g. a| &rarr; ᾳ)</span>
+        </div>
+
+        <!-- Polytonic Diacritic Toolbar -->
+        <div class="deadkey-toolbar" role="toolbar" aria-label="Polytonic accent and breathing helpers">
+          <span class="toolbar-label">Diacritics:</span>
+          <button type="button" class="dk-btn" data-mark="iota" title="Iota subscript: | (Alt+6)">
+            <span class="dk-glyph" lang="grc">ᾳ</span>
+            <span class="dk-key">|</span>
+          </button>
+          <button type="button" class="dk-btn" data-mark="acute" title="Acute accent: / (Alt+3)">
+            <span class="dk-glyph" lang="grc">ά</span>
+            <span class="dk-key">/</span>
+          </button>
+          <button type="button" class="dk-btn" data-mark="circumflex" title="Circumflex: = (Alt+5)">
+            <span class="dk-glyph" lang="grc">ᾶ</span>
+            <span class="dk-key">=</span>
+          </button>
+          <button type="button" class="toolbar-toggle" id="btn-toggle-beta-chart" aria-expanded="false" aria-controls="beta-chart">
+            Beta Code Chart
+          </button>
+        </div>
+
+        <div class="beta-chart" id="beta-chart" hidden aria-label="Perseus Beta Code reference">
+          <p class="beta-chart-note">
+            Vowels: <code>a</code> α &middot; <code>e</code> ε &middot; <code>h</code> η &middot;
+            <code>i</code> ι &middot; <code>o</code> ο &middot; <code>u</code> υ &middot;
+            <code>w</code> ω &middot; <code>|</code> iota subscript (<code>a|</code> → ᾳ, <code>h|</code> → ῃ, <code>w|</code> → ῳ).
+            Direct Unicode Greek input is also accepted.
+          </p>
+        </div>
+      </form>
+
+      <div class="action-row">
+        <button type="button" class="secondary-btn" id="btn-hint" title="Shortcut: Alt+H">
+          Hint (Rule)
+        </button>
+        <button type="button" class="secondary-btn" id="btn-reveal">
+          Reveal Answer
+        </button>
+        <button type="button" class="secondary-btn" id="btn-skip">
+          Skip &rarr;
+        </button>
+      </div>
+
+      <div class="hint-box" id="hint-box" hidden></div>
+
+      <div class="feedback-panel" id="feedback-panel" hidden aria-live="polite">
+        <div class="feedback-header">
+          <span class="feedback-status" id="feedback-status"></span>
+          <span class="feedback-mode-note" id="feedback-mode-note"></span>
+        </div>
+        <div class="feedback-answer" id="feedback-answer"></div>
+        <div class="feedback-rules" id="feedback-rules">
+          <h3>Tiarks Rule &amp; Example</h3>
+          <ul id="feedback-rules-list"></ul>
+        </div>
+        <div class="feedback-next-row">
+          <button type="button" class="primary-btn" id="btn-next">Next Rule (Enter)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mastery Progress -->
+    <section class="panel progress-panel" aria-label="Mastery Progress by Contraction Group">
+      <div class="progress-header">
+        <h2>Mastery by Group</h2>
+        <button type="button" class="link-btn danger-link" id="btn-reset-stats">Reset Progress</button>
+      </div>
+      <div class="mastery-grid" id="mastery-grid"></div>
+    </section>
+  </main>
+</body>
+</html>

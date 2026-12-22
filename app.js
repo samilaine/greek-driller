@@ -45,14 +45,23 @@
   const defaultPrefs = {
     classFilter: 'all',
     subclassFilter: 'all',
-    moodFilter: 'indicative',
-    tenseFilter: 'all',
-    voiceFilter: 'all',
+    moodFilter: ['indicative'],
+    tenseFilter: ['all'],
+    voiceFilter: ['all'],
     gradingMode: 'strict' // 'strict' | 'base'
   };
 
+  function normalizeMultiPref(val, fallback) {
+    if (Array.isArray(val)) return val.length > 0 ? val : fallback.slice();
+    if (typeof val === 'string' && val) return [val];
+    return fallback.slice();
+  }
+
   let stats = loadJSON(STORAGE_STATS_KEY, defaultStats);
   let prefs = Object.assign({}, defaultPrefs, loadJSON(STORAGE_PREFS_KEY, {}));
+  prefs.moodFilter = normalizeMultiPref(prefs.moodFilter, defaultPrefs.moodFilter);
+  prefs.tenseFilter = normalizeMultiPref(prefs.tenseFilter, defaultPrefs.tenseFilter);
+  prefs.voiceFilter = normalizeMultiPref(prefs.voiceFilter, defaultPrefs.voiceFilter);
   let currentPrompt = null;   // { verb, mood, tense, voice, personNumber, result }
   let answered = false;
   let lastPromptKey = '';
@@ -144,22 +153,48 @@
     });
   }
 
+  function toggleMultiFilter(current, value) {
+    if (value === 'all') return ['all'];
+    const next = current.filter(function (v) { return v !== 'all'; });
+    const idx = next.indexOf(value);
+    if (idx !== -1) {
+      next.splice(idx, 1);
+    } else {
+      next.push(value);
+    }
+    return next.length > 0 ? next : ['all'];
+  }
+
+  function getValidTensesForMoods(moodFilter) {
+    if (moodFilter.indexOf('all') !== -1) {
+      return VALID_TENSES_BY_MOOD.all.slice();
+    }
+    const allowed = {};
+    moodFilter.forEach(function (m) {
+      (VALID_TENSES_BY_MOOD[m] || []).forEach(function (t) {
+        allowed[t] = true;
+      });
+    });
+    return VALID_TENSES_BY_MOOD.all.filter(function (t) { return allowed[t]; });
+  }
+
   function getCandidatePrompts() {
     const verbs = getFilteredVerbs();
-    const moods = prefs.moodFilter === 'all'
+    const moods = prefs.moodFilter.indexOf('all') !== -1
       ? GD.MOODS.map(function (m) { return m.id; })
-      : [prefs.moodFilter];
-    const voices = prefs.voiceFilter === 'all'
+      : prefs.moodFilter;
+    const voices = prefs.voiceFilter.indexOf('all') !== -1
       ? GD.VOICES.map(function (v) { return v.id; })
-      : [prefs.voiceFilter];
+      : prefs.voiceFilter;
+    const allTensesSelected = prefs.tenseFilter.indexOf('all') !== -1;
 
     const slots = [];
     verbs.forEach(function (verb) {
       moods.forEach(function (mood) {
         const validTenses = VALID_TENSES_BY_MOOD[mood] || [];
-        const tenses = prefs.tenseFilter === 'all'
+        const tenses = allTensesSelected
           ? validTenses
-          : (validTenses.indexOf(prefs.tenseFilter) !== -1 ? [prefs.tenseFilter] : []);
+          : validTenses.filter(function (t) { return prefs.tenseFilter.indexOf(t) !== -1; });
 
         tenses.forEach(function (tense) {
           voices.forEach(function (voice) {
@@ -264,22 +299,26 @@
       }
     });
 
-    dom.filterMood.value = prefs.moodFilter;
-
-    // Enable/disable tense options valid for the selected mood
-    const validTenses = VALID_TENSES_BY_MOOD[prefs.moodFilter] || VALID_TENSES_BY_MOOD.all;
-    Array.from(dom.filterTense.options).forEach(function (opt) {
-      if (opt.value === 'all') {
-        opt.disabled = false;
-      } else {
-        opt.disabled = validTenses.indexOf(opt.value) === -1;
-      }
+    // Mood chips (multi-select)
+    Array.from(dom.filterMood.querySelectorAll('.chip')).forEach(function (btn) {
+      btn.classList.toggle('is-active', prefs.moodFilter.indexOf(btn.dataset.mood) !== -1);
     });
-    if (prefs.tenseFilter !== 'all' && validTenses.indexOf(prefs.tenseFilter) === -1) {
-      prefs.tenseFilter = 'all';
+
+    // Enable/disable tense chips valid for the union of selected moods
+    const validTenses = getValidTensesForMoods(prefs.moodFilter);
+    if (prefs.tenseFilter.indexOf('all') === -1) {
+      const stillValid = prefs.tenseFilter.filter(function (t) { return validTenses.indexOf(t) !== -1; });
+      prefs.tenseFilter = stillValid.length > 0 ? stillValid : ['all'];
     }
-    dom.filterTense.value = prefs.tenseFilter;
-    dom.filterVoice.value = prefs.voiceFilter;
+    Array.from(dom.filterTense.querySelectorAll('.chip')).forEach(function (btn) {
+      const t = btn.dataset.tense;
+      btn.disabled = t !== 'all' && validTenses.indexOf(t) === -1;
+      btn.classList.toggle('is-active', prefs.tenseFilter.indexOf(t) !== -1);
+    });
+    // Voice chips (multi-select)
+    Array.from(dom.filterVoice.querySelectorAll('.chip')).forEach(function (btn) {
+      btn.classList.toggle('is-active', prefs.voiceFilter.indexOf(btn.dataset.voice) !== -1);
+    });
 
     const isStrict = prefs.gradingMode === 'strict';
     dom.btnGradingMode.setAttribute('aria-pressed', String(isStrict));
@@ -633,21 +672,30 @@
       loadNewPrompt();
     });
 
-    // Select filters
-    dom.filterMood.addEventListener('change', function () {
-      prefs.moodFilter = dom.filterMood.value;
+    // Mood multi-select chips
+    dom.filterMood.addEventListener('click', function (e) {
+      const btn = e.target.closest('.chip');
+      if (!btn || btn.disabled) return;
+      prefs.moodFilter = toggleMultiFilter(prefs.moodFilter, btn.dataset.mood);
       saveJSON(STORAGE_PREFS_KEY, prefs);
       syncFilterUI();
       loadNewPrompt();
     });
-    dom.filterTense.addEventListener('change', function () {
-      prefs.tenseFilter = dom.filterTense.value;
+
+    // Tense multi-select chips
+    dom.filterTense.addEventListener('click', function (e) {
+      const btn = e.target.closest('.chip');
+      if (!btn || btn.disabled) return;
+      prefs.tenseFilter = toggleMultiFilter(prefs.tenseFilter, btn.dataset.tense);
       saveJSON(STORAGE_PREFS_KEY, prefs);
       syncFilterUI();
       loadNewPrompt();
     });
-    dom.filterVoice.addEventListener('change', function () {
-      prefs.voiceFilter = dom.filterVoice.value;
+    // Voice multi-select chips
+    dom.filterVoice.addEventListener('click', function (e) {
+      const btn = e.target.closest('.chip');
+      if (!btn || btn.disabled) return;
+      prefs.voiceFilter = toggleMultiFilter(prefs.voiceFilter, btn.dataset.voice);
       saveJSON(STORAGE_PREFS_KEY, prefs);
       syncFilterUI();
       loadNewPrompt();
